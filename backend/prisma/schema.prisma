@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  totpSecret   String?  @map("totp_secret")
+  totpEnabled  Boolean  @default(false) @map("totp_enabled")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  sessions           Session[]
+  marketAnalyses     MarketAnalysis[]
+  interestedMessages InterestedMessage[]
+  notifications      Notification[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  query      String
+  location   String
+  sources    String[]
+  status     String   @default("pending")
+  leadsCount Int      @default(0) @map("leads_count")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user  User?  @relation(fields: [userId], references: [id])
+  leads Lead[]
+
+  @@map("sessions")
+}
+
+model Lead {
+  id             String   @id @default(uuid())
+  name           String
+  address        String?
+  city           String?
+  phone          String?
+  email          String?
+  website        String?
+  source         String
+  googleRating   Float?   @map("google_rating")
+  reviewsCount   Int?     @map("reviews_count")
+  score          Int      @default(0)
+  tier           String?
+  socialProfiles Json?    @map("social_profiles")
+  rawData        Json?    @map("raw_data")
+  sessionId      String?  @map("session_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  session Session? @relation(fields: [sessionId], references: [id])
+
+  @@map("leads")
+}
+
+model MarketAnalysis {
+  id                 String   @id @default(uuid())
+  userId             String?  @map("user_id")
+  platform           String
+  activitySector     String?  @map("activity_sector")
+  analysisResult     Json?    @map("analysis_result")
+  prospectsSuggested Json?    @map("prospects_suggested")
+  status             String   @default("pending")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("market_analyses")
+}
+
+model InterestedMessage {
+  id               String   @id @default(uuid())
+  userId           String?  @map("user_id")
+  platform         String
+  senderName       String?  @map("sender_name")
+  senderProfileUrl String?  @map("sender_profile_url")
+  messageText      String?  @map("message_text")
+  postUrl          String?  @map("post_url")
+  sentimentScore   Float?   @map("sentiment_score")
+  isInterested     Boolean  @default(false) @map("is_interested")
+  isRead           Boolean  @default(false) @map("is_read")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("interested_messages")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String?  @map("user_id")
+  type      String
+  title     String?
+  message   String?
+  data      Json?
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}
